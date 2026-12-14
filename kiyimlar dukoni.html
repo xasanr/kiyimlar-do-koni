@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atelier Nur – Women’s Fashion</title>
+<meta name="claude:search" content="A 28-view single page women’s fashion store with a hash router, persistent store, cart, simulated Click and Payme checkout and an admin panel. Soft cream, taupe and sage palette with a different tint on each page. Also known as an e-commerce SPA demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--h:40;--bg:hsl(var(--h) 38% 94%);--bg2:hsl(var(--h) 30% 88%);--ink:#3a342c;--mute:#7d7365;--acc:hsl(calc(var(--h) + 60) 20% 42%);--line:hsl(var(--h) 20% 80%);
+--serif:'Cormorant Garamond',Georgia,serif;--sans:'Jost',system-ui,sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.6 var(--sans);transition:background .8s ease}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 80% -10%,var(--bg2),transparent 60%);z-index:-1;transition:background .8s}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 5vw;border-bottom:1px solid var(--line)}
+.logo{font:500 28px var(--serif);letter-spacing:.04em;text-decoration:none;color:var(--ink)}
+nav{display:flex;gap:18px;overflow-x:auto;max-width:100%;padding-bottom:2px}
+nav a,.tools a{color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap;position:relative}
+nav a::after{content:"";position:absolute;left:0;bottom:-3px;height:1px;width:0;background:var(--acc);transition:width .3s}
+nav a:hover::after,nav a.on::after{width:100%}
+.tools{display:flex;gap:14px;align-items:center}
+select{font:inherit;background:transparent;border:1px solid var(--line);padding:4px 8px;color:var(--ink)}
+main{padding:5vw;max-width:1200px;margin:0 auto;min-height:70vh}
+#view{animation:fade .6s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font:500 clamp(38px,7vw,76px)/1.02 var(--serif);margin:0 0 .3em;letter-spacing:-.01em}
+h2{font:500 28px var(--serif);margin:1.6em 0 .5em}
+p{max-width:62ch}
+.hero{min-height:56vh;display:grid;align-content:end;padding:6vw 0;position:relative;overflow:hidden}
+.video{height:38vh;border-radius:2px;background:linear-gradient(120deg,var(--bg2),hsl(calc(var(--h) + 60) 18% 78%));display:grid;place-items:center;color:var(--mute);font-size:13px;margin:24px 0}
+.btn{display:inline-block;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:12px 26px;font:400 14px var(--sans);cursor:pointer;text-decoration:none;transition:transform .2s,background .3s,color .3s}
+.btn:hover{background:transparent;color:var(--ink);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:transparent;color:var(--ink)}.btn.alt:hover{background:var(--ink);color:var(--bg)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px}
+.card{text-decoration:none;color:inherit}
+.img{aspect-ratio:3/4;background:linear-gradient(160deg,var(--c1),var(--c2));margin-bottom:10px;transition:transform .5s}
+.card:hover .img{transform:scale(1.02)}
+.price{color:var(--mute)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.chip{border:1px solid var(--line);padding:8px 14px;cursor:pointer;background:transparent;font:inherit;color:var(--ink)}
+.chip.sel{border-color:var(--ink);background:var(--bg2)}
+.chip[disabled]{opacity:.45;cursor:not-allowed}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:40px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.wrap{overflow-x:auto}
+input{font:inherit;padding:10px;border:1px solid var(--line);background:transparent;color:var(--ink);width:100%;max-width:340px}
+.stock{font-size:13px;color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;animation:fade .3s both;z-index:9}
+footer{padding:30px 5vw;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/">Atelier Nur</a>
+  <nav id="nav"></nav>
+  <div class="tools"><select id="lang" aria-label="Language"></select><a href="#/wishlist" id="wl"></a><a href="#/cart" id="ct"></a></div>
+</header>
+<main><div id="view"></div></main>
+<footer id="foot"></footer>
+<script>
+"use strict";
+/* ---------- i18n stub: t('key') ---------- */
+const DICT={
+ en:{home:"Home",shop:"Shop",new:"New in",dresses:"Dresses",tops:"Tops",outerwear:"Outerwear",accessories:"Accessories",sale:"Sale",lookbook:"Lookbook",journal:"Journal",about:"About",stores:"Stores",contact:"Contact",faq:"FAQ",shipping:"Shipping",returns:"Returns",size:"Size guide",sustain:"Sustainability",wishlist:"Wishlist",cart:"Bag",checkout:"Checkout",confirm:"Order confirmed",account:"Account",orders:"Orders",login:"Sign in",admin:"Admin",product:"Product",add:"Add to bag",pay:"Pay now",instock:"In stock",wh:"Warehouse",out:"Sold out",empty:"Nothing here yet.",tagline:"Quiet clothes for long days"},
+ ru:{home:"Главная",shop:"Магазин",new:"Новинки",dresses:"Платья",tops:"Топы",outerwear:"Верхняя одежда",accessories:"Аксессуары",sale:"Скидки",lookbook:"Лукбук",journal:"Журнал",about:"О нас",stores:"Бутики",contact:"Контакты",faq:"FAQ",shipping:"Доставка",returns:"Возврат",size:"Размерная сетка",sustain:"Устойчивость",wishlist:"Избранное",cart:"Корзина",checkout:"Оформление",confirm:"Заказ подтверждён",account:"Аккаунт",orders:"Заказы",login:"Войти",admin:"Админ",product:"Товар",add:"В корзину",pay:"Оплатить",instock:"В наличии",wh:"На складе",out:"Нет в наличии",empty:"Здесь пока пусто.",tagline:"Тихая одежда для долгих дней"},
+ uz:{home:"Bosh sahifa",shop:"Do‘kon",new:"Yangi",dresses:"Ko‘ylaklar",tops:"Ustki kiyimlar",outerwear:"Paltolar",accessories:"Aksessuarlar",sale:"Chegirmalar",lookbook:"Lukbuk",journal:"Jurnal",about:"Biz haqimizda",stores:"Do‘konlar",contact:"Aloqa",faq:"Savol-javob",shipping:"Yetkazib berish",returns:"Qaytarish",size:"O‘lcham jadvali",sustain:"Barqarorlik",wishlist:"Saralanganlar",cart:"Savat",checkout:"Buyurtma",confirm:"Buyurtma tasdiqlandi",account:"Hisob",orders:"Buyurtmalar",login:"Kirish",admin:"Admin",product:"Mahsulot",add:"Savatga",pay:"To‘lash",instock:"Do‘konda bor",wh:"Omborda",out:"Tugagan",empty:"Bu yerda hozircha hech narsa yo‘q.",tagline:"Uzoq kunlar uchun sokin kiyim"}
+};
+const LANGS={en:"English",ru:"Русский",uz:"Oʻzbekcha",tg:"Тоҷикӣ",kk:"Қазақша",ky:"Кыргызча",zh:"中文"};
+let lang="en";
+const t=k=>(DICT[lang]&&DICT[lang][k])||DICT.en[k]||k;
+
+/* ---------- persistent store ---------- */
+const seed=()=>({
+ products:[
+  ["Linen wrap dress","dresses",189,"#d8cdb6","#a9b496","Linen, 100%",{S:[3,12],M:[0,20],L:[5,8]}],
+  ["Sage knit top","tops",89,"#c9d0b8","#8f9c80","Merino wool",{S:[6,10],M:[4,10],L:[0,14]}],
+  ["Oat trench coat","outerwear",320,"#e4d8c2","#b8a587","Cotton gabardine",{S:[1,5],M:[2,6],L:[0,0]}],
+  ["Taupe silk scarf","accessories",64,"#cbbfae","#9b8c78","Mulberry silk",{OS:[14,40]}],
+  ["Cream pleat skirt","dresses",129,"#efe6d3","#cfc0a3","Viscose blend",{S:[2,9],M:[5,9],L:[3,9]}],
+  ["Moss cardigan","tops",140,"#b7c0a0","#7e8b6c","Cashmere blend",{S:[0,4],M:[3,4],L:[2,7]}]
+ ].map((p,i)=>({
+  id:"p"+(i+1),
+  name:p[0],
+  cat:p[1],
+  price:p[2],
+  c1:p[3],
+  c2:p[4],
+  mat:p[5],
+  stock:Object.fromEntries(Object.entries(p[6]).map(([k,v])=>[k,{shelf:v[0],wh:v[1]}]))
+ })),
+ cart:[],wish:[],orders:[],user:null,lang:null
+});
+
+const Store=(()=>{
+ let s,subs=new Set(),KEY="atelier-nur-v1";
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+ try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ s=s||seed();
+ return{
+  get:()=>s,
+  set(fn){fn(s);save();subs.forEach(f=>f(s))},
+  subscribe(f){subs.add(f);return()=>subs.delete(f)},
+  reset(){s=seed();save();subs.forEach(f=>f(s))}
+ };
+})();
+
+/* ---------- routes: 28 views ---------- */
+const R=[
+ ["","home",42],["shop","shop",100],["new","new",48],["dresses","dresses",30],["tops","tops",110],["outerwear","outerwear",35],["accessories","accessories",60],["sale","sale",20],
+ ["lookbook","lookbook",120],["journal","journal",45],["about","about",38],["stores","stores",95],["contact","contact",32],["faq","faq",105],["shipping","shipping",50],["returns","returns",28],
+ ["size","size",115],["product","product",90],["sustain","sustain",130],["wishlist","wishlist",25],["cart","cart",44],["checkout","checkout",70],["confirm","confirm",125],["account","account",36],
+ ["orders","orders",55],["login","login",100],["pay","pay",65],["admin","admin",85]
+];
+const COPY={
+ lookbook:"Autumn in linen and wool, photographed in soft morning light.",
+ journal:"Notes on cloth, fit and the slow way we make clothes.",
+ about:"Atelier Nur designs considered womenswear in small runs, cut in Tashkent.",
+ stores:"Tashkent · Samarkand · Almaty · Bishkek · Dushanbe. Visit us for fittings.",
+ contact:"Write to hello@ateliernur.example. We reply within one working day.",
+ faq:"Questions about orders, sizing and payment are answered here.",
+ shipping:"Free delivery across Uzbekistan over 500 000 UZS. Two to four days in the region.",
+ returns:"Return unworn pieces within 14 days for a full refund.",
+ size:"Our sizes run true. Measure bust, waist and hip, then compare with the chart.",
+ sustain:"Natural fibres, certified mills, and remnants reused in accessories.",
+ account:"Your details and saved addresses live here.",
+ login:"Sign in to keep your bag and orders across devices.",
+ pay:"Choose Click or Payme at checkout."
+};
+
+const fmt=n=>new Intl.NumberFormat(lang==="en"?"en-US":lang).format((n||0)*12000)+" UZS";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const find=id=>Store.get().products.find(p=>p.id===id);
+const total=()=>Store.get().cart.reduce((a,i)=>{const p=find(i.id);return a+(p?p.price*i.q:0)},0);
+let sel={};
+
+const status=(p,sz)=>{
+ const v=p.stock[sz]||{shelf:0,wh:0};
+ return v.shelf>0?`${t("instock")}: ${v.shelf}`:v.wh>0?`${t("wh")}: ${v.wh}`:t("out");
+};
+
+const card=p=>`<a class="card" href="#/product/${p.id}"><div class="img" style="--c1:${p.c1};--c2:${p.c2}"></div><div>${esc(p.name)}</div><div class="price">${fmt(p.price)}</div></a>`;
+const list=f=>{const l=Store.get().products.filter(f);return l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<p>${t("empty")}</p>`};
+
+const V={
+ home:()=>`<section class="hero"><h1>${t("tagline")}</h1><p>Autumn pieces in linen, wool and silk.</p><div class="row"><a class="btn" href="#/shop">${t("shop")}</a><a class="btn alt" href="#/lookbook">${t("lookbook")}</a></div></section><div class="video">Background video slot (autoplay, muted, loop)</div><h2>${t("new")}</h2>${list(()=>true)}`,
+ shop:()=>`<h1>${t("shop")}</h1>${list(()=>true)}`,
+ new:()=>`<h1>${t("new")}</h1>${list(p=>+p.id.slice(1)>3)}`,
+ dresses:()=>`<h1>${t("dresses")}</h1>${list(p=>p.cat==="dresses")}`,
+ tops:()=>`<h1>${t("tops")}</h1>${list(p=>p.cat==="tops")}`,
+ outerwear:()=>`<h1>${t("outerwear")}</h1>${list(p=>p.cat==="outerwear")}`,
+ accessories:()=>`<h1>${t("accessories")}</h1>${list(p=>p.cat==="accessories")}`,
+ sale:()=>`<h1>${t("sale")}</h1>${list(p=>p.price<100)}`,
+ product:(id)=>{
+  const p=find(id)||Store.get().products[0];
+  const sizes=Object.keys(p.stock);
+  const firstAvail=sizes.find(s=>p.stock[s].shelf+p.stock[s].wh>0)||sizes[0];
+  const sz=(sel[p.id]&&p.stock[sel[p.id]])?sel[p.id]:firstAvail;
+  sel[p.id]=sz;
+  const v=p.stock[sz]||{shelf:0,wh:0};
+  const availQty=v.shelf+v.wh;
+  const wished=Store.get().wish.includes(p.id);
+  return `<div class="split">
+   <div class="img" style="--c1:${p.c1};--c2:${p.c2};aspect-ratio:3/4"></div>
+   <div>
+    <h1>${esc(p.name)}</h1>
+    <p class="price">${fmt(p.price)}</p>
+    <p>Material: ${esc(p.mat)}</p>
+    <div class="row">${sizes.map(s=>{
+     const sv=p.stock[s];
+     const dis=sv.shelf+sv.wh===0;
+     return `<button class="chip ${s===sz?"sel":""}" data-act="size" data-id="${p.id}" data-v="${s}" ${dis?"disabled":""}>${s}</button>`;
+    }).join("")}</div>
+    <p class="stock">${status(p,sz)}</p>
+    <div class="row">
+     <button class="btn" data-act="add" data-id="${p.id}" ${availQty===0?"disabled":""}>${t("add")}</button>
+     <button class="btn alt" data-act="wish" data-id="${p.id}">${wished?"♥":"♡"}</button>
+    </div>
+   </div>
+  </div>`;
+ },
+ wishlist:()=>{
+  const w=Store.get().wish;
+  return `<h1>${t("wishlist")}</h1>${list(p=>w.includes(p.id))}`;
+ },
+ cart:()=>{
+  const c=Store.get().cart;
+  if(!c.length)return `<h1>${t("cart")}</h1><p>${t("empty")}</p><a class="btn" href="#/shop">${t("shop")}</a>`; return `<h1>${t("cart")}</h1><div class="wrap"><table>${c.map((i,n)=>{ const p=find(i.id); if(!p)return ""; return `<tr><td>${esc(p.name)} (${esc(i.size)})</td><td>× ${i.q}</td><td>${fmt(p.price*i.q)}</td><td><button class="chip" data-act="rm" data-n="${n}">✕</button></td></tr>`; }).join("")}</table></div><h2>${fmt(total())}</h2><a class="btn" href="#/checkout">${t("checkout")}</a>`;
+ },
+ checkout:()=>{
+  if(!Store.get().cart.length)return V.cart();
+  const u=Store.get().user;
+  return `<h1>${t("checkout")}</h1><p>${fmt(total())}</p>
+   <div class="row">
+    <label><input type="radio" name="gw" value="Click" checked style="width:auto"> Click</label>
+    <label><input type="radio" name="gw" value="Payme" style="width:auto"> Payme</label>
+   </div>
+   <div class="row"><input id="nm" placeholder="Full name" value="${u?esc(u.name):""}"></div>
+   <button class="btn" data-act="pay">${t("pay")}</button>`; }, confirm:()=>{ const o=Store.get().orders.slice(-1)[0]; return o ? `<h1>${t("confirm")}</h1><p>Order ${esc(o.id)} ·${esc(o.gw)} · <b>${esc(o.status)}</b> ·${fmt(o.sum)}</p><a class="btn" href="#/orders">${t("orders")}</a>`
+   : `<p>${t("empty")}</p>`; }, orders:()=>{ const o=Store.get().orders; return `<h1>${t("orders")}</h1>`+(o.length
+   ? `<div class="wrap"><table>${o.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.gw)}</td><td>${esc(x.status)}</td><td>${fmt(x.sum)}</td></tr>`).join("")}</table></div>`
+   : `<p>${t("empty")}</p>`); }, admin:()=>{ const s=Store.get(); return `<h1>${t("admin")}</h1><h2>Inventory</h2><div class="wrap"><table><tr><th>Product</th><th>Size</th><th>Shelf</th><th>Warehouse</th></tr>${
+   s.products.flatMap(p=>Object.entries(p.stock).map(([z,v])=>
+    `<tr><td>${esc(p.name)}</td><td>${esc(z)}</td><td><input type="number" min="0" style="width:80px" data-act="stk" data-id="${p.id}" data-z="${z}" data-f="shelf" value="${v.shelf}"></td><td><input type="number" min="0" style="width:80px" data-act="stk" data-id="${p.id}" data-z="${z}" data-f="wh" value="${v.wh}"></td></tr>`
+   )).join("")
+  }</table></div>
+  <h2>Add product</h2><div class="row"><input id="an" placeholder="Name"><input id="ap" type="number" min="1" placeholder="Price (USD)"><button class="btn" data-act="addp">Save product</button></div>
+  <h2>${t("orders")} (${s.orders.length})</h2>${s.orders.map(x=>`<p>${esc(x.id)} · ${esc(x.gw)} · ${esc(x.status)} · ${fmt(x.sum)}</p>`).join("")||`<p>${t("empty")}</p>`}
+  <button class="btn alt" data-act="reset">Reset demo data</button>`;
+ }
+};
+
+const page=(k,arg)=>V[k]?V[k](arg):`<h1>${t(k)}</h1><p>${COPY[k]||""}</p><div class="video">Image / video slot</div>`;
+
+/* ---------- router ---------- */
+function route(){
+ const parts=(location.hash.slice(2)||"").split("/");
+ const k=parts[0]||"";
+ const r=R.find(x=>x[0]===k)||R[0];
+ document.documentElement.style.setProperty("--h",r[2]);
+ const v=$("#view");
+ v.style.animation="none";
+ v.offsetWidth;
+ v.style.animation="";
+ v.innerHTML=page(r[0]||"home",parts[1]);
+ document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#/"+r[0]));
+ window.scrollTo(0,0);
+}
+
+const chrome=()=>{
+ const s=Store.get();
+ $("#nav").innerHTML=["shop","new","dresses","tops","outerwear","accessories","sale","lookbook","journal","about","admin"]
+  .map(k=>`<a href="#/${k}">${t(k)}</a>`).join(""); $("#ct").textContent=`${t("cart")} (${s.cart.reduce((a,i)=>a+i.q,0)})`; $("#wl").textContent=`♡ ${s.wish.length}`;
+ $("#foot").innerHTML=R.slice(10).filter(r=>!["product","pay","admin"].includes(r[0]))
+  .map(r=>`<a href="#/${r[0]}" style="color:inherit;margin-right:14px">${t(r[1])}</a>`).join("");
+};
+
+const toast=m=>{
+ const d=document.createElement("div");
+ d.className="toast";
+ d.textContent=m;
+ document.body.append(d);
+ setTimeout(()=>d.remove(),1800);
+};
+
+/* ---------- actions ---------- */
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-act]");
+ if(!b||b.tagName==="INPUT")return;
+ const a=b.dataset.act,id=b.dataset.id;
+
+ if(a==="size"){sel[id]=b.dataset.v;route()}
+
+ if(a==="add"){
+  Store.set(s=>{
+   const p=s.products.find(x=>x.id===id);
+   if(!p)return;
+   const z=sel[id]||Object.keys(p.stock)[0];
+   const sv=p.stock[z]||{shelf:0,wh:0};
+   const maxQty=sv.shelf+sv.wh;
+   if(maxQty<=0){toast(t("out"));return}
+   const f=s.cart.find(i=>i.id===id&&i.size===z);
+   if(f){
+    if(f.q>=maxQty){toast(t("out"));return}
+    f.q++;
+   }else{
+    s.cart.push({id,size:z,q:1});
+   }
+   toast(t("add")+" ✓");
+  });
+ }
+
+ if(a==="wish"){
+  Store.set(s=>{
+   const i=s.wish.indexOf(id);
+   if(i<0){s.wish.push(id);toast("♥")}
+   else{s.wish.splice(i,1);toast("♡")}
+  });
+  if(location.hash.startsWith("#/product"))route();
+ }
+
+ if(a==="rm"){Store.set(s=>{s.cart.splice(+b.dataset.n,1)})}
+
+ if(a==="reset"){Store.reset();sel={};toast("Reset");route()}
+
+ if(a==="addp"){
+  const n=$("#an").value.trim(),p=+$("#ap").value;
+  if(n&&p>0){
+   Store.set(s=>s.products.push({
+    id:"p"+Date.now(),
+    name:n,cat:"tops",price:p,
+    c1:"#d9d0bd",c2:"#a7b394",mat:"To be specified",
+    stock:{S:{shelf:0,wh:10},M:{shelf:0,wh:10}}
+   }));
+   toast("Saved");
+   route();
+  }else{
+   toast("Enter a name and a price");
+  }
+ }
+
+ if(a==="pay"){
+  const gw=(document.querySelector('input[name=gw]:checked')||{}).value||"Click";
+  const nm=($("#nm")&&$("#nm").value.trim())||"Guest";
+  b.disabled=true;
+  b.textContent=gw+"…";
+  setTimeout(()=>{
+   Store.set(s=>{
+    const sum=s.cart.reduce((x,i)=>{const p=s.products.find(pr=>pr.id===i.id);return x+(p?p.price*i.q:0)},0);
+    s.cart.forEach(i=>{
+     const p=s.products.find(pr=>pr.id===i.id);
+     if(!p||!p.stock[i.size])return;
+     const v=p.stock[i.size];
+     let n=i.q;
+     const sh=Math.min(v.shelf,n);
+     v.shelf-=sh;
+     n-=sh;
+     v.wh=Math.max(0,v.wh-n);
+    });
+    s.orders.push({id:"AN-"+(1000+s.orders.length+1),gw,customer:nm,sum,status:"Paid",items:s.cart.slice()});
+    s.cart=[];
+   });
+   location.hash="#/confirm";
+  },1400);
+ }
+});
+
+document.addEventListener("change",e=>{
+ const i=e.target;
+ if(i.dataset.act==="stk"){
+  Store.set(s=>{
+   const p=s.products.find(pr=>pr.id===i.dataset.id);
+   if(p&&p.stock[i.dataset.z]){
+    p.stock[i.dataset.z][i.dataset.f]=Math.max(0,+i.value||0);
+   }
+  });
+ }
+});
+
+Store.subscribe(()=>{
+ chrome();
+ const h=location.hash;
+ if(!/checkout/.test(h)&&!document.activeElement.matches("input"))route();
+});
+
+$("#lang").innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("#lang").onchange=e=>{
+ lang=e.target.value;
+ document.documentElement.lang=lang;
+ Store.set(s=>{s.lang=lang});
+ chrome();
+ route();
+};
+
+lang=Store.get().lang||(navigator.language||"en").slice(0,2);
+if(!LANGS[lang])lang="en";
+$("#lang").value=lang;
+document.documentElement.lang=lang;
+
+addEventListener("hashchange",route);
+chrome();
+route();
+</script>
+</body>
+</html>
